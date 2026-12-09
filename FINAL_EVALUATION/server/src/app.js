@@ -1,3 +1,4 @@
+
 /* =====================================================
    LIFELINK - EXPRESS APPLICATION SETUP
    Configures middleware, static file serving, routes,
@@ -21,35 +22,51 @@ const app = express();
 // Security Headers with Helmet
 app.use(
     helmet({
-        contentSecurityPolicy: false, // Disabled for local development to allow fonts & inline handlers
+        contentSecurityPolicy: false,
         crossOriginEmbedderPolicy: false
     })
 );
 
 // CORS Configuration
-const allowedOrigins = process.env.CLIENT_ORIGIN
-    ? process.env.CLIENT_ORIGIN.split(",").map((o) => o.trim())
-    : [
-        "http://127.0.0.1:5500",
-        "http://localhost:5500",
-        "http://localhost:5000",
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ];
+const allowedOrigins = [
+    "http://127.0.0.1:5500",
+    "http://localhost:5500",
+    "http://localhost:5000",
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://lifelinkblooddonation.onrender.com"
+];
+
+// Add additional origins from Render environment variables
+if (process.env.CLIENT_ORIGIN) {
+    allowedOrigins.push(
+        ...process.env.CLIENT_ORIGIN
+            .split(",")
+            .map((origin) => origin.trim())
+            .filter(Boolean)
+    );
+}
 
 app.use(
     cors({
         origin: (origin, callback) => {
-            // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
-            if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== "production") {
+            // Allow requests without an Origin header
+            if (!origin || allowedOrigins.includes(origin)) {
                 return callback(null, true);
             }
-            return callback(new Error("CORS policy violation: Origin not allowed"), false);
+
+            return callback(
+                new Error("CORS policy violation: Origin not allowed")
+            );
         },
         credentials: true,
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allowedHeaders: ["Content-Type", "Authorization", "x-test-bypass-ratelimit"]
+        allowedHeaders: [
+            "Content-Type",
+            "Authorization",
+            "x-test-bypass-ratelimit"
+        ]
     })
 );
 
@@ -64,14 +81,16 @@ if (process.env.NODE_ENV === "development") {
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
-// Serve frontend static assets from workspace root (for unified local hosting)
+// Serve frontend static assets from workspace root
 const rootDir = path.resolve(__dirname, "../../");
 app.use(express.static(rootDir));
 
-// Serve built React Evaluation 2 modules under /app if built
+// Serve built React Evaluation 2 modules under /app
 const clientDistDir = path.resolve(rootDir, "client/dist");
+
 if (fs.existsSync(clientDistDir)) {
     app.use("/app", express.static(clientDistDir));
+
     app.get("/app/*", (req, res) => {
         res.sendFile(path.join(clientDistDir, "index.html"));
     });
@@ -83,7 +102,7 @@ app.use("/api", generalLimiter);
 // Mount REST API
 app.use("/api", apiRoutes);
 
-// Root route fallback to index.html if requested directly
+// Root route fallback to index.html
 app.get("/", (req, res) => {
     res.sendFile(path.join(rootDir, "index.html"));
 });
