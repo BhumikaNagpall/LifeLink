@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+client/node_modules/
+client/dist/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+client/.env
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Database Backups
+server/backups/
+backups/
+
+# Python virtual environments (already present in directory)
+.venv/
+.venv-1/
+
+# Operating system files
+.DS_Store
+Thumbs.db
